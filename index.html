@@ -1,25 +1,408 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мой магазин</title>
-  <style>
-    body { font-family: sans-serif; padding: 20px; background: #f5f5f5; }
-    h1 { text-align: center; }
-    .card { background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-    .price { font-weight: bold; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Безработный</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f2f2f7;
+    color: #1c1c1e;
+    padding-bottom: 76px;
+    user-select: none;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; background: #fff; position: sticky; top: 0; z-index: 10;
+    border-bottom: 1px solid #e5e5ea;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header .icon-btn { font-size: 20px; background: none; border: none; cursor: pointer; }
+  .filters {
+    display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px;
+    background: #fff; border-bottom: 1px solid #e5e5ea; scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; padding: 8px 14px; border-radius: 20px; background: #f2f2f7;
+    font-size: 14px; cursor: pointer; white-space: nowrap; border: none;
+  }
+  .chip.active { background: #1c1c1e; color: #fff; }
+  .catalog { padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card {
+    background: #fff; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: relative;
+  }
+  .card .heart {
+    position: absolute; top: 10px; right: 10px; font-size: 20px;
+    background: rgba(255,255,255,0.85); border-radius: 50%; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; border: none;
+  }
+  .card .heart.active { color: #e53935; }
+  .card img {
+    width: 100%; aspect-ratio: 1/1.15; object-fit: cover; display: block; background: #e5e5ea;
+  }
+  .card-info { padding: 10px 12px 14px; }
+  .card-price { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .card-title { font-size: 14px; color: #1c1c1e; }
+  .card-color { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+  .add-btn {
+    margin-top: 8px; width: 100%; padding: 8px; border-radius: 10px;
+    background: #007aff; color: #fff; border: none; font-size: 13px; cursor: pointer;
+  }
+
+  /* Нижняя навигация */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+    background: #fff; border-top: 1px solid #e5e5ea;
+    display: flex; align-items: center; justify-content: space-around; z-index: 20;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 11px; color: #8e8e93; background: none; border: none; cursor: pointer;
+    position: relative; width: 25%;
+  }
+  .nav-item.active { color: #007aff; }
+  .nav-item .emoji { font-size: 22px; }
+  .badge {
+    position: absolute; top: -4px; right: 25%; background: #ff3b30; color: #fff;
+    font-size: 10px; min-width: 18px; height: 18px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  }
+
+  /* Контент вкладок */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+  .empty-state { text-align: center; padding: 60px 20px; }
+  .empty-state .big-emoji { font-size: 80px; margin-bottom: 16px; }
+  .empty-state h2 { font-size: 20px; margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; color: #8e8e93; margin-bottom: 20px; }
+  .blue-btn {
+    background: #34aadc; color: #fff; border: none; border-radius: 12px;
+    padding: 12px 20px; font-size: 15px; cursor: pointer; width: 100%;
+    max-width: 300px;
+  }
+
+  /* Корзина */
+  .cart-item {
+    background: #fff; border-radius: 14px; padding: 12px; display: flex; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .cart-item img { width: 80px; height: 90px; object-fit: cover; border-radius: 10px; }
+  .cart-item-info { flex: 1; }
+  .cart-item-title { font-weight: 600; font-size: 14px; }
+  .cart-item-sub { font-size: 12px; color: #8e8e93; margin: 2px 0 8px; }
+  .qty-controls { display: flex; align-items: center; gap: 10px; }
+  .qty-controls button {
+    width: 28px; height: 28px; border-radius: 8px; border: none; background: #f2f2f7;
+    font-size: 16px; cursor: pointer;
+  }
+  .cart-item-price { font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .promo-input {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e5e5ea;
+    font-size: 14px; margin: 8px 0 16px; background: #fff;
+  }
+  .totals { background: #fff; border-radius: 14px; padding: 12px; }
+  .totals-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+  .totals-row.total { font-weight: 700; font-size: 16px; }
+
+  /* Профиль */
+  .profile-header { text-align: center; padding: 20px 0; }
+  .avatar {
+    width: 90px; height: 90px; border-radius: 50%; background: #ccc;
+    margin: 0 auto 12px; object-fit: cover;
+  }
+  .profile-nick { font-size: 20px; font-weight: 700; }
+  .menu-group { background: #fff; border-radius: 14px; margin-bottom: 16px; overflow: hidden; }
+  .menu-row {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-bottom: 1px solid #f2f2f7; font-size: 15px; cursor: pointer;
+  }
+  .menu-row:last-child { border-bottom: none; }
+  .menu-row .arrow { margin-left: auto; color: #c7c7cc; }
+  .menu-icon {
+    width: 32px; height: 32px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 18px; color: #fff;
+  }
+
+  /* Форма оформления */
+  .form-section { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .form-section h3 { font-size: 16px; margin-bottom: 12px; color: #007aff; }
+  .form-section label { display: block; font-size: 13px; color: #8e8e93; margin-bottom: 4px; }
+  .form-section input, .form-section textarea {
+    width: 100%; padding: 10px 0; border: none; border-bottom: 1px solid #e5e5ea;
+    font-size: 15px; margin-bottom: 12px; background: transparent; outline: none;
+  }
+  .form-section textarea { resize: vertical; min-height: 60px; }
+  .phone-row { display: flex; align-items: center; gap: 8px; }
+  .phone-row .flag { font-size: 20px; }
+  .phone-row input { flex: 1; }
+  .note { font-size: 12px; color: #8e8e93; padding: 0 4px 16px; }
+  .sticky-bottom {
+    position: fixed; bottom: 64px; left: 0; right: 0; padding: 12px 16px;
+    background: #f2f2f7; z-index: 15;
+  }
+  .sticky-bottom .blue-btn { max-width: none; }
+</style>
 </head>
 <body>
-  <h1>USDT PRINT CLUB</h1>
-  <div class="card">
-    <h3>Футболка Naughty (Белый)</h3>
-    <p class="price">3 500 ₽</p>
+
+<header class="header">
+  <span class="icon-btn">☰</span>
+  <h1>Безработный</h1>
+  <span class="icon-btn">🔍</span>
+</header>
+
+<div id="filters" class="filters">
+  <button class="chip active" data-cat="all">Все</button>
+  <button class="chip" data-cat="Категории">Категории</button>
+  <button class="chip" data-cat="HNY">HNY🎄</button>
+  <button class="chip" data-cat="Hits">Hits🔥</button>
+  <button class="chip" data-cat="ФУТБОЛКИ">ФУТБОЛКИ</button>
+  <button class="chip" data-cat="ХУДИ">ХУДИ</button>
+</div>
+
+<!-- Главная -->
+<main id="page-home" class="page active">
+  <div id="catalog" class="catalog"></div>
+</main>
+
+<!-- Избранное -->
+<main id="page-fav" class="page">
+  <div id="fav-content"></div>
+</main>
+
+<!-- Корзина -->
+<main id="page-cart" class="page">
+  <div id="cart-content"></div>
+</main>
+
+<!-- Профиль -->
+<main id="page-profile" class="page">
+  <div class="profile-header">
+    <img class="avatar" src="https://i.pravatar.cc/150?img=12" alt="avatar">
+    <div class="profile-nick">p1wex</div>
   </div>
-  <div class="card">
-    <h3>Футболка Naughty (Чёрный)</h3>
-    <p class="price">3 500 ₽</p>
+  <div class="menu-group">
+    <div class="menu-row"><div class="menu-icon" style="background:#ff9500">📦</div> История заказов <span class="arrow">›</span></div>
   </div>
+  <div class="menu-group">
+    <div class="menu-row"><div class="menu-icon" style="background:#af52de">🌐</div> Язык <span class="arrow" style="margin-left:auto;color:#8e8e93">Русский ›</span></div>
+    <div class="menu-row"><div class="menu-icon" style="background:#ffcc00">💬</div> Связаться с поддержкой <span class="arrow">›</span></div>
+  </div>
+</main>
+
+<!-- Оформление заказа -->
+<main id="page-checkout" class="page">
+  <div class="form-section">
+    <h3>Контактная информация</h3>
+    <label>Ваши данные</label>
+    <input type="text" placeholder="Имя">
+    <input type="text" placeholder="Фамилия">
+    <input type="text" placeholder="Отчество">
+    <div class="phone-row">
+      <span class="flag">🇷🇺</span>
+      <input type="tel" placeholder="Телефон">
+    </div>
+    <input type="email" placeholder="Email">
+  </div>
+  <div class="form-section">
+    <h3>Примечание к заказу</h3>
+    <textarea placeholder="Комментарии к заказу"></textarea>
+  </div>
+  <p class="note">Мы передадим эту информацию продавцу, чтобы он мог выполнить ваш заказ.</p>
+  <div class="sticky-bottom">
+    <button class="blue-btn" onclick="alert('Здесь будет выбор способа доставки')">Выбрать способ доставки</button>
+  </div>
+</main>
+
+<!-- Нижняя навигация -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-tab="home">
+    <span class="emoji">🏠</span> Главная
+  </button>
+  <button class="nav-item" data-tab="fav">
+    <span class="emoji">🤍</span> Избранное
+  </button>
+  <button class="nav-item" data-tab="cart">
+    <span class="emoji">🛒</span> Корзина
+    <span id="cart-badge" class="badge" style="display:none">0</span>
+  </button>
+  <button class="nav-item" data-tab="profile">
+    <span class="emoji">👤</span> Профиль
+  </button>
+</nav>
+
+<script>
+  // Telegram SDK init
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+  }
+
+  // Товары (замени ссылки на свои картинки при желании)
+  const PRODUCTS = [
+    { id: 1, title: 'Футболка Naughty', price: 3500, color: 'Белый', cat: 'ФУТБОЛКИ', img: 'https://placehold.co/400x460/f2f2f7/333?text=White+Tee' },
+    { id: 2, title: 'Футболка Naughty', price: 3500, color: 'Черный', cat: 'ФУТБОЛКИ', img: 'https://placehold.co/400x460/222/fff?text=Black+Tee' },
+    { id: 3, title: 'Худи HNY', price: 5200, color: 'Серый', cat: 'ХУДИ', img: 'https://placehold.co/400x460/d9d9d9/333?text=Hoodie' },
+    { id: 4, title: 'Футболка Hits', price: 2900, color: 'Белый', cat: 'Hits', img: 'https://placehold.co/400x460/fff/000?text=Hits' },
+  ];
+
+  let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+  let fav = JSON.parse(localStorage.getItem('fav') || '[]');
+  let currentCat = 'all';
+
+  function save() {
+    localStorage.setItem('cart', JSON.stringify(cart));
+    localStorage.setItem('fav', JSON.stringify(fav));
+  }
+
+  function renderCatalog() {
+    const list = currentCat === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.cat === currentCat);
+    const el = document.getElementById('catalog');
+    el.innerHTML = list.map(p => `
+      <div class="card">
+        <button class="heart ${fav.includes(p.id)?'active':''}" onclick="toggleFav(${p.id})">
+          ${fav.includes(p.id) ? '❤️' : '🤍'}
+        </button>
+        <img src="${p.img}" alt="${p.title}">
+        <div class="card-info">
+          <div class="card-price">${p.price.toLocaleString('ru-RU')} ₽</div>
+          <div class="card-title">${p.title}</div>
+          <div class="card-color">${p.color}</div>
+          <button class="add-btn" onclick="addToCart(${p.id})">В корзину</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderFav() {
+    const el = document.getElementById('fav-content');
+    const items = PRODUCTS.filter(p => fav.includes(p.id));
+    if (items.length === 0) {
+      el.innerHTML = `
+        <div class="empty-state">
+          <div class="big-emoji">😘</div>
+          <h2>В избранном пусто</h2>
+          <p>Добавляйте понравившиеся товары в избранное, чтобы не потерять</p>
+          <button class="blue-btn" onclick="switchTab('home')">Вернуться к покупкам</button>
+        </div>`;
+      return;
+    }
+    el.innerHTML = `<div class="catalog">` + items.map(p => `
+      <div class="card">
+        <button class="heart active" onclick="toggleFav(${p.id})">❤️</button>
+        <img src="${p.img}" alt="${p.title}">
+        <div class="card-info">
+          <div class="card-price">${p.price.toLocaleString('ru-RU')} ₽</div>
+          <div class="card-title">${p.title}</div>
+          <div class="card-color">${p.color}</div>
+          <button class="add-btn" onclick="addToCart(${p.id})">В корзину</button>
+        </div>
+      </div>
+    `).join('') + `</div>`;
+  }
+
+  function renderCart() {
+    const el = document.getElementById('cart-content');
+    if (cart.length === 0) {
+      el.innerHTML = `<div class="empty-state"><div class="big-emoji">🛒</div><h2>Корзина пуста</h2><p>Добавьте товары из каталога</p><button class="blue-btn" onclick="switchTab('home')">Перейти в каталог</button></div>`;
+      return;
+    }
+    let total = 0;
+    const rows = cart.map(item => {
+      const p = PRODUCTS.find(x => x.id === item.id);
+      total += p.price * item.qty;
+      return `
+        <div class="cart-item">
+          <img src="${p.img}" alt="">
+          <div class="cart-item-info">
+            <div class="cart-item-title">${p.title}</div>
+            <div class="cart-item-sub">Цвет ${p.color}</div>
+            <div class="qty-controls">
+              <button onclick="changeQty(${item.id}, -1)">−</button>
+              <span>${item.qty}</span>
+              <button onclick="changeQty(${item.id}, 1)">+</button>
+            </div>
+          </div>
+          <div class="cart-item-price">${(p.price * item.qty).toLocaleString('ru-RU')} ₽</div>
+        </div>`;
+    }).join('');
+
+    el.innerHTML = `
+      ${rows}
+      <input class="promo-input" placeholder="Промокод">
+      <div class="totals">
+        <div class="totals-row"><span>Товары (${cart.reduce((s,i)=>s+i.qty,0)})</span><span>${total.toLocaleString('ru-RU')} ₽</span></div>
+        <div class="totals-row total"><span>Итого</span><span>${total.toLocaleString('ru-RU')} ₽</span></div>
+      </div>
+      <div style="margin-top:16px">
+        <button class="blue-btn" onclick="switchTab('checkout')">Перейти к оформлению · ${total.toLocaleString('ru-RU')} ₽</button>
+      </div>
+    `;
+  }
+
+  function renderBadge() {
+    const count = cart.reduce((s, i) => s + i.qty, 0);
+    const badge = document.getElementById('cart-badge');
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+  }
+
+  function addToCart(id) {
+    const item = cart.find(i => i.id === id);
+    if (item) item.qty++;
+    else cart.push({ id, qty: 1 });
+    save(); renderCart(); renderBadge();
+    if (window.Telegram && Telegram.WebApp.HapticFeedback) {
+      Telegram.WebApp.HapticFeedback.impactOccurred('light');
+    }
+  }
+
+  function changeQty(id, delta) {
+    const item = cart.find(i => i.id === id);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+    save(); renderCart(); renderBadge();
+  }
+
+  function toggleFav(id) {
+    if (fav.includes(id)) fav = fav.filter(x => x !== id);
+    else fav.push(id);
+    save(); renderCatalog(); renderFav();
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.tab === name));
+    document.getElementById('filters').style.display = (name === 'home') ? 'flex' : 'none';
+    if (name === 'cart') renderCart();
+    if (name === 'fav') renderFav();
+  }
+
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentCat = chip.dataset.cat;
+      renderCatalog();
+    });
+  });
+
+  // Старт
+  renderCatalog();
+  renderBadge();
+  renderFav();
+  renderCart();
+</script>
 </body>
 </html>
