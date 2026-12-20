@@ -88,7 +88,7 @@
     background: #fff; border-radius: 14px; padding: 12px; display: flex; gap: 12px;
     margin-bottom: 12px; align-items: center;
   }
-  .cart-item img { width: 80px; height: 90px; object-fit: cover; border-radius: 10px; }
+  .cart-item img { width: 80px; height: 90px; object-fit: cover; border-radius: 10px; cursor: pointer; }
   .cart-item-info { flex: 1; }
   .cart-item-title { font-weight: 600; font-size: 14px; }
   .cart-item-sub { font-size: 12px; color: #8e8e93; margin: 2px 0 8px; }
@@ -163,24 +163,20 @@
     margin-top: 8px; width: 100%; padding: 10px; border-radius: 10px; border: none;
     background: #f2f2f7; font-size: 14px; cursor: pointer;
   }
-
-  /* Просмотр фото */
   .photo-viewer {
     position: fixed; inset: 0; background: #000; z-index: 100;
     display: none; flex-direction: column; align-items: center; justify-content: center;
   }
   .photo-viewer.show { display: flex; }
-  .photo-viewer img {
-    max-width: 100%; max-height: 80vh; object-fit: contain;
-  }
+  .photo-viewer img { max-width: 100%; max-height: 80vh; object-fit: contain; }
   .photo-close {
     position: absolute; top: 16px; right: 16px; font-size: 26px; color: #fff;
-    background: none; border: none; cursor: pointer;
+    background: none; border: none; cursor: pointer; z-index: 2;
   }
   .photo-nav {
     position: absolute; top: 50%; transform: translateY(-50%);
     font-size: 28px; color: #fff; background: rgba(0,0,0,0.4); border: none;
-    width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    width: 44px; height: 44px; border-radius: 50%; cursor: pointer; z-index: 2;
   }
   .photo-nav.prev { left: 12px; }
   .photo-nav.next { right: 12px; }
@@ -210,22 +206,18 @@
   <input id="search-input" type="text" placeholder="Поиск товаров..." oninput="renderCatalog()">
 </div>
 
-<!-- Главная -->
 <main id="page-home" class="page active">
   <div id="catalog" class="catalog"></div>
 </main>
 
-<!-- Избранное -->
 <main id="page-fav" class="page">
   <div id="fav-content"></div>
 </main>
 
-<!-- Корзина -->
 <main id="page-cart" class="page">
   <div id="cart-content"></div>
 </main>
 
-<!-- Профиль -->
 <main id="page-profile" class="page">
   <div class="profile-header">
     <img class="avatar" src="https://i.pravatar.cc/150?img=12" alt="avatar">
@@ -240,7 +232,6 @@
   </div>
 </main>
 
-<!-- Оформление заказа -->
 <main id="page-checkout" class="page">
   <div class="form-section">
     <h3>Контактная информация</h3>
@@ -264,7 +255,6 @@
   </div>
 </main>
 
-<!-- Боковое меню -->
 <div id="side-menu" class="side-menu">
   <h3>Меню</h3>
   <button onclick="switchTab('home'); toggleMenu()">🏠 Каталог</button>
@@ -275,14 +265,12 @@
 </div>
 <div id="overlay" class="overlay" onclick="closeAllModals()"></div>
 
-<!-- Модалка -->
 <div id="modal" class="modal">
   <h3 id="modal-title"></h3>
   <div id="modal-body"></div>
   <button onclick="closeModal()">Закрыть</button>
 </div>
 
-<!-- Просмотр фото -->
 <div id="photo-viewer" class="photo-viewer">
   <button class="photo-close" onclick="closePhotoViewer()">✕</button>
   <button class="photo-nav prev" onclick="prevPhoto()">‹</button>
@@ -291,7 +279,6 @@
   <div id="photo-dots" class="photo-dots"></div>
 </div>
 
-<!-- Нижняя навигация -->
 <nav class="bottom-nav">
   <button class="nav-item active" data-tab="home"><span class="emoji">🏠</span> Главная</button>
   <button class="nav-item" data-tab="fav"><span class="emoji">🤍</span> Избранное</button>
@@ -595,7 +582,6 @@
     document.getElementById('side-menu').classList.remove('open');
   }
 
-  // Просмотр фото с перелистыванием
   function openPhotoViewer(productId) {
     const product = PRODUCTS.find(p => p.id === productId);
     if (!product || !product.img || product.img.length === 0) return;
@@ -621,8 +607,4 @@
 
   function nextPhoto() {
     currentPhotoIndex = (currentPhotoIndex + 1) % currentProductImages.length;
-    updatePhotoViewer();
-  }
-
-  function closePhotoViewer() {
-    document
+    updatePhotoView
