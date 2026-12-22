@@ -53,8 +53,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .totals-row{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}
 .totals-row.total{font-weight:700;font-size:16px}
 .profile-header{text-align:center;padding:20px 0}
-.avatar{width:90px;height:90px;border-radius:50%;background:#ccc;margin:0 auto 12px;object-fit:cover}
+.avatar{width:90px;height:90px;border-radius:50%;background:#ccc;margin:0 auto 12px;object-fit:cover;display:block}
 .profile-nick{font-size:20px;font-weight:700}
+.profile-username{font-size:14px;color:#8e8e93;margin-top:4px}
 .menu-group{background:#fff;border-radius:14px;margin-bottom:16px;overflow:hidden}
 .menu-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #f2f2f7;font-size:15px;cursor:pointer}
 .menu-row:last-child{border-bottom:none}
@@ -114,8 +115,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 
 <main id="page-profile" class="page">
 <div class="profile-header">
-<img class="avatar" src="https://i.pravatar.cc/150?img=12" alt="avatar">
-<div class="profile-nick">p1wex</div>
+<img class="avatar" id="profile-avatar" src="" alt="avatar">
+<div class="profile-nick" id="profile-name">Пользователь</div>
+<div class="profile-username" id="profile-username"></div>
 </div>
 <div class="menu-group">
 <div class="menu-row" onclick="openOrders()"><div class="menu-icon" style="background:#ff9500">📦</div>История заказов<span class="arrow">›</span></div>
@@ -176,7 +178,34 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 </nav>
 
 <script>
-if(window.Telegram&&window.Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+if(window.Telegram&&window.Telegram.WebApp){
+  Telegram.WebApp.ready();
+  Telegram.WebApp.expand();
+}
+
+// Данные пользователя Telegram
+const tgUser = (window.Telegram && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user) || null;
+
+function renderTelegramProfile(){
+  const avatarEl = document.getElementById('profile-avatar');
+  const nameEl = document.getElementById('profile-name');
+  const userEl = document.getElementById('profile-username');
+
+  if (tgUser) {
+    nameEl.textContent = (tgUser.first_name || '') + ' ' + (tgUser.last_name || '');
+    userEl.textContent = tgUser.username ? '@' + tgUser.username : 'ID: ' + tgUser.id;
+    if (tgUser.photo_url) {
+      avatarEl.src = tgUser.photo_url;
+    } else {
+      avatarEl.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(tgUser.first_name || 'U') + '&background=007aff&color=fff&size=180';
+    }
+  } else {
+    // Если открыто вне Telegram (для теста)
+    nameEl.textContent = 'Гость';
+    userEl.textContent = '@guest';
+    avatarEl.src = 'https://ui-avatars.com/api/?name=Guest&background=8e8e93&color=fff&size=180';
+  }
+}
 
 const PRODUCTS=[{
 id:1,
@@ -481,6 +510,7 @@ renderCatalog();
 });
 });
 
+renderTelegramProfile();
 renderCatalog();
 renderBadge();
 renderFav();
